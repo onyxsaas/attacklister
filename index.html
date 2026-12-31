@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attack Generator</title>
+<style>
+body{margin:0;background:#171426;color:#fff;font:14px system-ui}
+header{position:sticky;top:0;background:#171426;padding:10px 8px;text-align:center}
+input,button,select{font:16px system-ui;padding:8px;border:0;border-radius:8px}
+input{width:8em;min-width:0}
+button{background:#7b5cff;color:#fff}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 4px;border-bottom:1px solid #fff2;text-align:right}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+.t{padding:2px 7px;border-radius:6px;font-size:12px}
+.Fire{background:#d94b4f}.Water{background:#3f7fd0}.Earth{background:#8a6a35}.Physical{background:#6b6b75}
+p{margin:8px 0 0}
+</style>
+<header>
+<input id="seed" inputmode="numeric" aria-label="Seed number">
+<button id="go">Build</button> <button id="rand">Random</button>
+<select id="filter" aria-label="Type"><option value="">All types</option><option>Fire</option><option>Water</option><option>Earth</option><option>Physical</option></select>
+<p>1.5× damage: Fire → Earth → Water → Fire. All else 1×.</p>
+<p id="count" role="status"></p>
+</header>
+<table><thead><tr><th>#</th><th>Move</th><th>Type</th><th>Power</th><th>Acc.</th><th>PP</th></tr></thead><tbody id="rows"></tbody></table>
+<script type="module">
+const TOTAL = 369;
+const WORDS = {
+  Fire: ['Ember Flame Blaze Cinder Scorch Magma Inferno Solar Ash Pyre Kindle Molten', 'Fang Burst Lash Wheel Storm Claw Breath Spiral Nova Flare Rush Pillar'],
+  Water: ['Aqua Tide Bubble Torrent Rain Brine Frost Mist Abyss Coral Ripple Geyser', 'Jet Whip Pulse Surge Splash Cannon Veil Fang Spiral Crash Lance Vortex'],
+  Earth: ['Stone Mud Sand Quake Boulder Crystal Root Dust Iron Clay Thorn Canyon', 'Toss Slide Spike Crush Wall Fissure Barrage Lance Stomp Burial Drill Upheaval'],
+  Physical: ['Quick Heavy Wild Twin Brute Iron Savage Sweeping Rising Reckless Focus Feral', 'Tackle Slash Punch Kick Bite Slam Headbutt Swipe Charge Combo Strike Pounce']
+};
+const chart = {Fire:'Earth', Earth:'Water', Water:'Fire'}; // attacker type beats this creature type
+
+// SHA-256(seed) becomes an AES-CTR key; its keystream is the RNG.
+async function makeRng(seed){
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('attacks:' + seed));
+  const key = await crypto.subtle.importKey('raw', hash, 'AES-CTR', false, ['encrypt']);
+  const words = new Uint32Array(await crypto.subtle.encrypt({name:'AES-CTR', counter:new Uint8Array(16), length:64}, key, new Uint8Array(32768)));
+  let i = 0;
+  return () => words[i++ % words.length] / 2**32;
+}
+
+function generate(rng){
+  const int = n => Math.floor(rng()*n);
+  const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=int(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const used = new Set(), moves = [];
+  Object.entries(WORDS).forEach(([type, [first, second]], t) => {
+    const names = shuffle(first.split(' ').flatMap(a => second.split(' ').map(b => a + ' ' + b)));
+    const want = Math.floor(TOTAL/4) + (t < TOTAL%4 ? 1 : 0);
+    for(let i=0, n=0; n<want; i++){
+      if(used.has(names[i])) continue; // e.g. "Iron Lance" style overlaps between types
+      used.add(names[i]); n++;
+      const power = 20 + 5*Math.floor((rng()+rng())/2*27); // 20-150, mid values most common
+      // stronger moves are less accurate and have fewer uses
+      const accuracy = power <= 60 ? 100 : Math.max(60, 100 - 5*int(1 + Math.floor((power-50)/15)));
+      const pp = Math.max(5, 5*Math.round((165-power)/25) + 5*int(2));
+      moves.push({name:names[i], type, power, accuracy, pp, strongAgainst:chart[type] ?? null});
+    }
+  });
+  return shuffle(moves).map((m,i) => ({id:i+1, ...m}));
+}
+
+const $ = id => document.getElementById(id);
+let moves = [], latest = 0;
+function show(){
+  const list = moves.filter(m => !$('filter').value || m.type === $('filter').value);
+  $('count').textContent = `${list.length} moves`;
+  $('rows').innerHTML = list.map(m => `<tr><td>${m.id}</td><td>${m.name}</td><td><span class="t ${m.type}">${m.type}</span></td><td>${m.power}</td><td>${m.accuracy}</td><td>${m.pp}</td></tr>`).join('');
+}
+async function build(seed){
+  seed = String(seed).replace(/\D/g,'') || '0';
+  $('seed').value = seed;
+  const id = ++latest, rng = await makeRng(seed);
+  if(id !== latest) return;
+  moves = generate(rng); show();
+  try { history.replaceState(null, '', '#' + seed); } catch {}
+}
+const run = seed => build(seed).catch(e => $('count').textContent = 'Error: ' + e.message);
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
+$('go').onclick = () => run($('seed').value);
+$('rand').onclick = () => run(random());
+$('seed').onkeydown = e => { if(e.key === 'Enter') run($('seed').value); };
+$('filter').onchange = show;
+run(location.hash.slice(1) || random());
+</script>
+</html>
