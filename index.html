@@ -25,12 +25,12 @@ p{margin:8px 0 0}
 </header>
 <table><thead><tr><th>#</th><th>Move</th><th>Type</th><th>Power</th><th>Acc.</th><th>PP</th></tr></thead><tbody id="rows"></tbody></table>
 <script type="module">
-const TOTAL = 369;
+const TOTAL = 999;
 const WORDS = {
-  Fire: ['Ember Flame Blaze Cinder Scorch Magma Inferno Solar Ash Pyre Kindle Molten', 'Fang Burst Lash Wheel Storm Claw Breath Spiral Nova Flare Rush Pillar'],
-  Water: ['Aqua Tide Bubble Torrent Rain Brine Frost Mist Abyss Coral Ripple Geyser', 'Jet Whip Pulse Surge Splash Cannon Veil Fang Spiral Crash Lance Vortex'],
-  Earth: ['Stone Mud Sand Quake Boulder Crystal Root Dust Iron Clay Thorn Canyon', 'Toss Slide Spike Crush Wall Fissure Barrage Lance Stomp Burial Drill Upheaval'],
-  Physical: ['Quick Heavy Wild Twin Brute Iron Savage Sweeping Rising Reckless Focus Feral', 'Tackle Slash Punch Kick Bite Slam Headbutt Swipe Charge Combo Strike Pounce']
+  Fire: ['Ember Flame Blaze Cinder Scorch Magma Inferno Solar Ash Pyre Kindle Molten Lava Phoenix Flare Charcoal Sunfire Spark', 'Fang Burst Lash Wheel Storm Claw Breath Spiral Nova Flare Rush Pillar Blast Comet Roar Whirl Meteor Arrow'],
+  Water: ['Aqua Tide Bubble Torrent Rain Brine Frost Mist Abyss Coral Ripple Geyser Ocean Glacier River Pearl Monsoon Reef', 'Jet Whip Pulse Surge Splash Cannon Veil Fang Spiral Crash Lance Vortex Wave Stream Drop Fist Cyclone Harpoon'],
+  Earth: ['Stone Mud Sand Quake Boulder Crystal Root Dust Iron Clay Thorn Canyon Granite Fossil Moss Terra Obsidian Bramble', 'Toss Slide Spike Crush Wall Fissure Barrage Lance Stomp Burial Drill Upheaval Smash Hammer Quake Shard Avalanche Grip'],
+  Physical: ['Quick Heavy Wild Twin Brute Iron Savage Sweeping Rising Reckless Focus Feral Double Mighty Swift Raging Flying Crushing', 'Tackle Slash Punch Kick Bite Slam Headbutt Swipe Charge Combo Strike Pounce Jab Rush Claw Throw Smash Lunge']
 };
 const chart = {Fire:'Earth', Earth:'Water', Water:'Fire'}; // attacker type beats this creature type
 
